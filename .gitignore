@@ -1,0 +1,9 @@
+.DS_Store
+*.bak-*
+*.log
+
+# Customer engagement records — local only, never part of the shareable asset
+engagement/
+
+# azd local environment state (contains subscription ids and app ids)
+.azure/

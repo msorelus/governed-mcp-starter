@@ -1,0 +1,35 @@
+# Governed MCP starter
+#
+#   azd auth login
+#   azd up
+#
+# There is no `services:` block, and that is the headline. Nothing is built,
+# containerised or deployed as code — the gateway, the catalog, the identity
+# and the telemetry are all infrastructure, so they live in infra/ and in two
+# identity hooks. Governing an MCP server here is a configuration exercise.
+
+name: governed-mcp-starter
+metadata:
+  template: governed-mcp-starter@2.0.0
+
+infra:
+  provider: bicep
+  path: infra
+  module: main
+
+hooks:
+  # Entra app registrations are Microsoft Graph objects, not ARM resources, so
+  # Bicep cannot declare them. See the header comments in each script for why
+  # this has to be two passes rather than one.
+  preprovision:
+    posix:
+      shell: sh
+      run: ./hooks/preprovision.sh
+      interactive: true
+      continueOnError: false
+  postprovision:
+    posix:
+      shell: sh
+      run: ./hooks/postprovision.sh
+      interactive: true
+      continueOnError: false

@@ -1,0 +1,12 @@
+---
+theme: default
+title: Governed MCP - deployed architecture
+subtitle: Governance added to a third-party MCP server by configuration alone
+---
+flowchart LR
+  vscode[VS Code] -->|sign in| entra[Microsoft Entra ID]
+  agent[AI agent] -->|sign in| entra
+  entra -->|token| apim[Azure API Management]
+  apim --> learn[Microsoft Learn MCP]
+  apim --> feed[Gallery feed of approved servers]
+  apim --> obs[Application Insights]

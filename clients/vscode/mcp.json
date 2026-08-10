@@ -1,0 +1,25 @@
+{
+  "//": "Governed Microsoft Learn MCP, reached with browser SSO and no secret.",
+
+  "//how-to-use": "Copy this file to .vscode/mcp.json in your workspace and replace the two placeholders. `azd up` prints both values, or read them any time with: azd env get-value LEARN_MCP_ENDPOINT and azd env get-value MCP_CLIENT_APP_ID.",
+
+  "//clientId": "Required, and not a secret. Neither Entra nor GitHub supports OAuth Dynamic Client Registration, so an MCP client cannot register itself and must be handed a client id. Omit it and VS Code fails silently — it never opens a browser and the gateway's 401 looks like a server fault. This is a public identifier and is safe to commit and to distribute in a template.",
+
+  "servers": {
+    "ms-learn": {
+      "type": "http",
+      "url": "https://<your-gateway-host>.azure-api.net/learnmcp",
+      "oauth": {
+        "clientId": "<mcp-client-app-id>"
+      }
+    }
+  },
+
+  "//what-governance-adds": "Microsoft Learn's MCP endpoint is a third-party hosted server with no authentication of its own — it answers anyone, and you cannot change that. Reached through the gateway it now requires a corporate Entra token: APIM publishes RFC 9728 protected-resource metadata on Learn's behalf, challenges anonymous callers so the client knows to sign in, validates the token, attributes the call to a named user, rate limits per user, and strips the Authorization header before forwarding so a tenant credential never reaches a third-party host. See infra/policies/learn-mcp-inbound.xml.",
+
+  "//gallery": "Rather than hand-editing this file for every server, point a client at the organisation gallery so it lists every approved server automatically. VS Code reads a gallery from the `mcp.gallery.serviceUrl` user setting: set it to https://<your-gateway-host>.azure-api.net/gallery and then FULLY QUIT VS Code — Cmd+Q or Alt+F4, not a window reload, because the gallery URL is read once at launch. Reopen and run \"MCP: Browse Servers\".",
+
+  "//macos-broker": "On a corporate-managed Mac a pure public client is not sufficient on its own. VS Code's MSAL ships a native broker and calls it BEFORE any browser flow; on macOS that broker is the Platform SSO extension, registered device-wide to the corporate identity. If the workstation is Entra-joined to a different tenant than this deployment, token acquisition fails with platform_broker_error, VS Code sends no Authorization header, and the gateway's 401 looks like a server fault. Fix: set \"microsoft-authentication.implementation\": \"msal-no-broker\" in VS Code USER settings. That is a VS Code preference only — it does not modify or disable the SSO extension.",
+
+  "//resource-indicator": "MSAL enforces RFC 8707 resource indicators for MCP: with isMcp set, a token request without a `resource` parameter is rejected outright. VS Code sends `resource` from the protected-resource metadata `resource` field and `scope` from its `scopes_supported`, and Entra requires the resource indicator to be a registered Application ID URI — so those two values must share the same prefix or Entra returns AADSTS9010010. hooks/postprovision.sh therefore adds the gateway endpoint URL as a second Application ID URI on the API app, and the policy advertises https://<gateway-host>/learnmcp/Mcp.Access. Audiences are unaffected: v2.0 tokens always carry the resource app's client id GUID in `aud`."
+}

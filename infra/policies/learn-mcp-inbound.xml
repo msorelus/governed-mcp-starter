@@ -1,0 +1,192 @@
+<!--
+  APIM inbound policy for a HOSTED, THIRD-PARTY MCP server: Microsoft Learn.
+
+  Scope: applied at the API scope on `learn-mcp`.
+
+  This is the load-bearing file in the repository. Microsoft Learn's MCP endpoint
+  has NO authentication of its own and is world-readable — it answers anyone, and
+  you cannot change that, because you do not own it. Everything below is
+  governance the gateway ADDS to a server the enterprise neither owns nor can
+  modify. That is the whole proposition: enterprise control over third-party MCP
+  servers, by configuration, with zero cooperation from the server's owner and
+  zero custom proxy code.
+
+  Four things happen here:
+
+    1. The gateway PUBLISHES RFC 9728 protected-resource metadata on Learn's
+       behalf, so a standard MCP client can discover how to authenticate to a
+       backend that advertises nothing.
+    2. It CHALLENGES anonymous callers with 401 + WWW-Authenticate, which is what
+       drives the client into the browser sign-in flow.
+    3. It VALIDATES the Entra token, attributes the call to a named human, and
+       applies a per-user rate limit.
+    4. It STRIPS the Authorization header before forwarding upstream.
+
+  Point 4 is not optional. The caller's token is an enterprise tenant credential
+  and the backend is a third party. Forwarding it would hand a bearer token for
+  your tenant to an external host that has no need for it and never asked for it.
+  The token authorizes the caller AT THE GATEWAY and goes no further.
+
+  This is a reverse proxy, not a redirect. APIM opens its own outbound connection
+  to Learn, so the client's connection terminates at the gateway. A redirect
+  would hand the client off and governance would evaporate.
+
+  NOTE ON `scopes_supported`: MSAL enforces RFC 8707 resource indicators for MCP,
+  and Entra requires the resource indicator to be a registered Application ID
+  URI. The scope below is therefore prefixed with this route's own endpoint URL,
+  which hooks/postprovision.sh registers as an Application ID URI on the API app
+  registration. Advertising a bare `api://<app-id>/Mcp.Access` here instead fails
+  with AADSTS9010010, an error that names no cause.
+
+  CONSTRAINT: never read context.Response.Body in this policy. Doing so buffers
+  the response and breaks MCP Streamable HTTP. Request-side only, and the
+  outbound section stays empty for the same reason.
+
+  GOVERNING A DIFFERENT SERVER WITH THIS FILE: change nothing. Every
+  tenant-specific value arrives as an APIM named value ({{tenant-id}},
+  {{audience}}, {{required-scope}}, {{gateway-host}}), all supplied by Bicep.
+  Only the two literal `/learnmcp` path segments below are route-specific.
+-->
+<policies>
+  <inbound>
+    <base />
+
+    <!-- 1. Serve protected-resource metadata for a backend that publishes none.
+         RFC 9728 requires `resource` to match the MCP endpoint URL exactly;
+         VS Code enforces that match and refuses the server if it differs. -->
+    <choose>
+      <when condition='@(context.Operation.Id == "get-prm")'>
+        <return-response>
+          <set-status code="200" reason="OK" />
+          <set-header name="Content-Type" exists-action="override">
+            <value>application/json</value>
+          </set-header>
+          <set-body>{"resource":"https://{{gateway-host}}/learnmcp","authorization_servers":["https://login.microsoftonline.com/{{tenant-id}}/v2.0"],"scopes_supported":["https://{{gateway-host}}/learnmcp/{{required-scope}}"],"bearer_methods_supported":["header"],"resource_name":"microsoft-learn-mcp-governed","resource_documentation":"https://learn.microsoft.com/training/support/mcp"}</set-body>
+        </return-response>
+      </when>
+    </choose>
+
+    <!-- 2. Challenge anonymous callers. This backend would happily answer 200 to
+         anyone, so the challenge has to originate here. The resource_metadata
+         pointer is what turns a bare 401 into a usable sign-in prompt.
+
+         If you adapt this policy for an MCP server that publishes its own RFC
+         9728 metadata and issues its own 401, DELETE sections 1 and 2 and let
+         anonymous requests through to the server — otherwise the gateway's
+         challenge masks the server's own, and discovery breaks. -->
+    <choose>
+      <when condition='@(!context.Request.Headers.ContainsKey("Authorization"))'>
+        <return-response>
+          <set-status code="401" reason="Unauthorized" />
+          <set-header name="WWW-Authenticate" exists-action="override">
+            <value>Bearer resource_metadata="https://{{gateway-host}}/learnmcp/.well-known/oauth-protected-resource"</value>
+          </set-header>
+          <set-header name="Content-Type" exists-action="override">
+            <value>application/json</value>
+          </set-header>
+          <set-body>{"error":"unauthorized","error_description":"A valid Entra bearer token is required. See the resource_metadata URL for discovery details."}</set-body>
+        </return-response>
+      </when>
+    </choose>
+
+    <!-- 3. Validate identity. The audience is the API app's CLIENT ID GUID, not
+         an api:// URI: v2.0 tokens always carry the resource app's appId in
+         `aud`, whichever Application ID URI the scope was requested under. -->
+    <validate-azure-ad-token
+        tenant-id="{{tenant-id}}"
+        header-name="Authorization"
+        failed-validation-httpcode="401"
+        failed-validation-error-message="Invalid or expired token for the MCP resource.">
+      <audiences>
+        <audience>{{audience}}</audience>
+      </audiences>
+      <required-claims>
+        <claim name="scp" match="any">
+          <value>{{required-scope}}</value>
+        </claim>
+      </required-claims>
+    </validate-azure-ad-token>
+
+    <set-variable name="callerUpn" value="@{
+      var h = context.Request.Headers.GetValueOrDefault(&quot;Authorization&quot;, &quot;&quot;);
+      var t = h.StartsWith(&quot;Bearer &quot;) ? h.Substring(7) : h;
+      if (string.IsNullOrEmpty(t)) { return &quot;anonymous&quot;; }
+      try { return t.AsJwt()?.Claims.GetValueOrDefault(&quot;preferred_username&quot;, &quot;unknown&quot;) ?? &quot;unknown&quot;; }
+      catch (Exception) { return &quot;unparsed&quot;; }
+    }" />
+
+    <set-variable name="callerOid" value="@{
+      var h = context.Request.Headers.GetValueOrDefault(&quot;Authorization&quot;, &quot;&quot;);
+      var t = h.StartsWith(&quot;Bearer &quot;) ? h.Substring(7) : h;
+      if (string.IsNullOrEmpty(t)) { return &quot;anonymous&quot;; }
+      try { return t.AsJwt()?.Claims.GetValueOrDefault(&quot;oid&quot;, &quot;unknown&quot;) ?? &quot;unknown&quot;; }
+      catch (Exception) { return &quot;unparsed&quot;; }
+    }" />
+
+    <!-- Keyed on the Entra object id, so one runaway agent throttles only that
+         developer. The threat model is not a human at a keyboard: an LLM can emit
+         hundreds of tool calls a minute with nobody watching.
+
+         Enforcement is APPROXIMATE — APIM's counters are distributed, and
+         throttling is routinely observed somewhat past the nominal limit. That is
+         documented product behaviour. If a hard ceiling is ever required, the
+         correct policy is `quota-by-key`, not this one.
+
+         X-Rate-Remaining and X-Rate-Total let a well-behaved agent back off
+         before it hits a wall of 429s. -->
+    <rate-limit-by-key
+        calls="120"
+        renewal-period="60"
+        counter-key='@((string)context.Variables["callerOid"])'
+        remaining-calls-header-name="X-Rate-Remaining"
+        total-calls-header-name="X-Rate-Total"
+        retry-after-header-name="Retry-After" />
+
+    <!-- Native APIM telemetry carries tool, client, session, latency and success,
+         but NOT the end user. This copies validated Entra claims into custom
+         dimensions so every call is attributable to a named human.
+
+         mcp.client records the calling tool from User-Agent. Read from a header
+         rather than the `clientInfo` field of the initialize body on purpose:
+         inspecting the body would buffer the request and break MCP Streamable
+         HTTP. It is a hint, not an assertion — a User-Agent is caller-supplied
+         and trivially spoofed. The identity claims above are the trustworthy
+         part; this only answers "which tool", not "who". -->
+    <trace source="mcp-governance" severity="information">
+      <message>@($"mcp call user={(string)context.Variables["callerUpn"]}")</message>
+      <metadata name="user.upn" value='@((string)context.Variables["callerUpn"])' />
+      <metadata name="user.oid" value='@((string)context.Variables["callerOid"])' />
+      <metadata name="mcp.server" value="@(context.Api.Name)" />
+      <metadata name="mcp.hosted" value="true" />
+      <metadata name="mcp.session" value='@(context.Request.Headers.GetValueOrDefault("Mcp-Session-Id","none"))' />
+      <metadata name="mcp.client" value='@(context.Request.Headers.GetValueOrDefault("User-Agent","unknown"))' />
+    </trace>
+
+    <!-- 4. The token stops here. It authorized the caller at the gateway; the
+         third-party backend neither needs it nor should ever see it. -->
+    <set-header name="Authorization" exists-action="delete" />
+  </inbound>
+
+  <backend>
+    <base />
+  </backend>
+
+  <outbound>
+    <!-- Deliberately empty beyond base. Touching the body would buffer the stream
+         and break MCP Streamable HTTP. -->
+    <base />
+  </outbound>
+
+  <on-error>
+    <base />
+    <choose>
+      <when condition="@(context.Response != null &amp;&amp; context.Response.StatusCode == 429)">
+        <trace source="mcp-governance" severity="error">
+          <message>@($"mcp rate limit exceeded key={(string)context.Variables["callerOid"]} user={(string)context.Variables["callerUpn"]}")</message>
+          <metadata name="user.upn" value='@((string)context.Variables["callerUpn"])' />
+          <metadata name="mcp.throttled" value="true" />
+        </trace>
+      </when>
+    </choose>
+  </on-error>
+</policies>

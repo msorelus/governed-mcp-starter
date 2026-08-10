@@ -1,0 +1,163 @@
+<!--
+    Governed MCP gallery.
+
+    The enterprise's answer to "which MCP servers am I allowed to use?", served
+    as a machine-readable feed rather than a URL pasted into a chat thread.
+
+    Implements the v0.1 MCP registry specification:
+      GET /v0.1/servers
+      GET /v0.1/servers/{serverName}/versions/latest
+      GET /v0.1/servers/{serverName}/versions/{version}
+
+    Reference: https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-mcp-usage/configure-mcp-registry
+
+    Requirements honoured here:
+      - Anonymous. Clients fetch the registry with no Authorization header, before
+        any sign-in has happened. Requiring auth here breaks discovery outright.
+      - CORS headers on every response, required for cross-origin fetches.
+      - v0.1 entry shape: the server object nested under `server`, with a sibling
+        `_meta` that is MANDATORY. The VS Code deserializer destructures `_meta`
+        and throws when it is absent, and reads runtime status from `_meta`
+        rather than from `server.status`.
+
+    NULL PATH ON THE BASE URL
+
+    `context.Request.Url.Path` is NULL — not empty string — when the request is
+    to the bare API base with nothing after it, which is exactly what a client
+    configured with the gallery base URL sends. Calling .Contains() on it throws,
+    and APIM surfaces that as a bare `500 Internal server error` with an activity
+    id and nothing else; the real reason, `ExpressionValueEvaluationFailure at
+    choose`, appears only in AppExceptions telemetry. Hence the `?? ""` guards
+    below. Keep them. The OPTIONS branch hides the problem because its condition
+    short-circuits first, so preflight succeeds while GET fails.
+
+    ADDING A SERVER FOR THE WHOLE ORGANIZATION
+
+    Add an entry to the `feed` variable below and redeploy. Consumers change
+    nothing — that is the entire point of publishing a gallery rather than
+    handing out endpoints.
+
+    The publisher namespace is not hard-coded here. `{{publisher-namespace}}` is
+    an API Management named value set from Bicep, so adopting this repository is
+    a parameter change rather than an edit to this file:
+
+        azd env set PUBLISHER_NAMESPACE yourcompany
+
+    The doubled quotes are not a mistake: this is a C# verbatim string inside an
+    XML attribute, so `""` is how a literal `"` is written.
+-->
+<policies>
+    <inbound>
+        <base />
+        <set-variable name="feed" value='@{
+            return @"[
+  {
+    ""server"": {
+      ""name"": ""{{publisher-namespace}}/microsoft-learn"",
+      ""title"": ""Microsoft Learn"",
+      ""description"": ""Official Microsoft and Azure documentation, routed through the enterprise gateway for per-user attribution and rate limiting. Signs you in with your own corporate account."",
+      ""version"": ""1.0.0"",
+      ""remotes"": [
+        { ""type"": ""streamable-http"", ""url"": ""https://{{gateway-host}}/learnmcp"" }
+      ]
+    },
+    ""_meta"": {
+      ""io.modelcontextprotocol.registry/official"": {
+        ""status"": ""active"",
+        ""isLatest"": true,
+        ""publishedAt"": ""2026-01-01T00:00:00Z"",
+        ""updatedAt"": ""2026-01-01T00:00:00Z""
+      }
+    }
+  }
+]";
+        }' />
+        <choose>
+            <when condition='@(context.Request.Method == "OPTIONS")'>
+                <return-response>
+                    <set-status code="204" reason="No Content" />
+                    <set-header name="Access-Control-Allow-Origin" exists-action="override">
+                        <value>*</value>
+                    </set-header>
+                    <set-header name="Access-Control-Allow-Methods" exists-action="override">
+                        <value>GET, OPTIONS</value>
+                    </set-header>
+                    <set-header name="Access-Control-Allow-Headers" exists-action="override">
+                        <value>Authorization, Content-Type</value>
+                    </set-header>
+                    <set-header name="Access-Control-Max-Age" exists-action="override">
+                        <value>86400</value>
+                    </set-header>
+                </return-response>
+            </when>
+            <when condition='@((context.Request.Url.Path ?? "").Contains("/versions/"))'>
+                <return-response>
+                    <set-status code="200" reason="OK" />
+                    <set-header name="Content-Type" exists-action="override">
+                        <value>application/json</value>
+                    </set-header>
+                    <set-header name="Access-Control-Allow-Origin" exists-action="override">
+                        <value>*</value>
+                    </set-header>
+                    <set-header name="Access-Control-Allow-Methods" exists-action="override">
+                        <value>GET, OPTIONS</value>
+                    </set-header>
+                    <set-header name="Access-Control-Allow-Headers" exists-action="override">
+                        <value>Authorization, Content-Type</value>
+                    </set-header>
+                    <set-body>@{
+                        var path = context.Request.Url.Path ?? "";
+                        var i = path.IndexOf("/servers/") + "/servers/".Length;
+                        var j = path.IndexOf("/versions/");
+                        var name = System.Net.WebUtility.UrlDecode(path.Substring(i, j - i)).Trim('/');
+                        var arr = Newtonsoft.Json.Linq.JArray.Parse((string)context.Variables["feed"]);
+                        foreach (var entry in arr) {
+                            if ((string)entry["server"]["name"] == name) {
+                                return entry.ToString();
+                            }
+                        }
+                        return "{\"error\":\"server not found\"}";
+                    }</set-body>
+                </return-response>
+            </when>
+            <otherwise>
+                <return-response>
+                    <set-status code="200" reason="OK" />
+                    <set-header name="Content-Type" exists-action="override">
+                        <value>application/json</value>
+                    </set-header>
+                    <set-header name="Cache-Control" exists-action="override">
+                        <value>no-store</value>
+                    </set-header>
+                    <set-header name="Access-Control-Allow-Origin" exists-action="override">
+                        <value>*</value>
+                    </set-header>
+                    <set-header name="Access-Control-Allow-Methods" exists-action="override">
+                        <value>GET, OPTIONS</value>
+                    </set-header>
+                    <set-header name="Access-Control-Allow-Headers" exists-action="override">
+                        <value>Authorization, Content-Type</value>
+                    </set-header>
+                    <set-body>@{
+                        var arr = Newtonsoft.Json.Linq.JArray.Parse((string)context.Variables["feed"]);
+                        var result = new Newtonsoft.Json.Linq.JObject();
+                        result["servers"] = arr;
+                        var meta = new Newtonsoft.Json.Linq.JObject();
+                        meta["count"] = arr.Count;
+                        result["metadata"] = meta;
+                        return result.ToString();
+                    }</set-body>
+                </return-response>
+            </otherwise>
+        </choose>
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>

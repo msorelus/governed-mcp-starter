@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="877.80" height="668.00" viewBox="0 0 877.80 668.00">
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#516074"/>
+    </marker>
+    <marker id="arrowhead-open" markerWidth="12" markerHeight="9" refX="11" refY="4.50" orient="auto">
+      <polygon points="0 0, 12 4.50, 0 9" fill="#FCFCFD" stroke="#516074" stroke-width="1.50"/>
+    </marker>
+    <marker id="arrowhead-filled-diamond" markerWidth="14" markerHeight="9" refX="1" refY="4.50" orient="auto">
+      <polygon points="1 4.50, 7 1, 13 4.50, 7 8" fill="#516074"/>
+    </marker>
+    <marker id="arrowhead-open-diamond" markerWidth="14" markerHeight="9" refX="1" refY="4.50" orient="auto">
+      <polygon points="1 4.50, 7 1, 13 4.50, 7 8" fill="#FCFCFD" stroke="#516074" stroke-width="1.50"/>
+    </marker>
+  </defs>
+  <rect width="877.80" height="668.00" fill="#FCFCFD" rx="8.00" ry="8.00"/>
+  <text x="438.90" y="20.00" text-anchor="middle" font-family="&quot;Segoe UI&quot;, Inter, Arial, sans-serif" font-size="15.00" font-weight="bold" fill="#0F172A">Discovery and sign-in - how a developer connects</text>
+  <text x="438.90" y="39.00" text-anchor="middle" font-family="&quot;Segoe UI&quot;, Inter, Arial, sans-serif" font-size="13.00" fill="#667085">No secret is ever handled by the developer</text>
+  <line x1="114.00" y1="104.00" x2="114.00" y2="644.00" stroke="#516074" stroke-width="1.50" stroke-dasharray="6,3"/>
+  <line x1="330.60" y1="104.00" x2="330.60" y2="644.00" stroke="#516074" stroke-width="1.50" stroke-dasharray="6,3"/>
+  <line x1="539.40" y1="104.00" x2="539.40" y2="644.00" stroke="#516074" stroke-width="1.50" stroke-dasharray="6,3"/>
+  <line x1="767.70" y1="104.00" x2="767.70" y2="644.00" stroke="#516074" stroke-width="1.50" stroke-dasharray="6,3"/>
+  <path d="M 114.00,124.00 C 200.64,124.00 243.96,124.00 330.60,124.00" fill="none" stroke="#516074" stroke-width="1.50" stroke-linecap="round"   marker-end="url(#arrowhead)" />
+  <text x="222.30" y="120.00" text-anchor="middle" font-family="&quot;Segoe UI&quot;, Inter, Arial, sans-serif" font-size="11.05" fill="#667085" font-style="italic">POST learnmcp with no token</text>
+  <path d="M 330.60,164.00 C 243.96,164.00 200.64,164.00 114.00,164.00" fill="none" stroke="#516074" stroke-width="1.50" stroke-linecap="round" stroke-dasharray="6,3"   marker-end="url(#arrowhead)" />
+  <text x="222.30" y="160.00" text-anchor="middle" font-family="&quot;Segoe UI&quot;, Inter, Arial, sans-serif" font-size="11.05" fill="#667085" font-style="italic">401 with resource metadata pointer</text>
+  <path d="M 114.00,204.00 C 200.64,204.00 243.96,204.00 330.60,204.00" fill="none" stroke="#516074" stroke-width="1.50" stroke-linecap="round"   marker-end="url(#arrowhead)" />
+  <text x="222.30" y="200.00" text-anchor="middle" font-family="&quot;Segoe UI&quot;, Inter, Arial, sans-serif" font-size="11.05" fill="#667085" font-style="italic">GET well known metadata</text>
+  <path d="M 330.60,244.00 C 243.96,244.00 200.64,244.00 114.00,244.00" fill="none" stroke="#516074" stroke-width="1.50" stroke-linecap="round" stroke-dasharray="6,3"   marker-end="url(#arrowhead)" />
+  <text x="222.30" y="240.00" text-anchor="middle" font-family="&quot;Segoe UI&quot;, Inter, Arial, sans-serif" font-size="11.05" fill="#667085" font-style="italic">authorization server and scope</text>
+  <path d="M 114.00,284.00 C 284.16,284.00 369.24,284.00 539.40,284.00" fill="none" stroke="#516074" stroke-width="1.50" stroke-linecap="round"   marker-end="url(#arrowhead)" />
+  <text x="326.70" y="280.00" text-anchor="middle" font-family="&quot;Segoe UI&quot;, Inter, Arial, sans-serif" font-size="11.05" fill="#667085" font-style="italic">browser sign in with public client id</text>
+  <path d="M 539.40,324.00 C 369.24,324.00 284.16,324.00 114.00,324.00" fill="none" stroke="#516074" stroke-width="1.50" stroke-linecap="round" stroke-dasharray="6,3"   marker-end="url(#arrowhead)" />
+  <text x="326.70" y="320.00" text-anchor="middle" font-family="&quot;Segoe UI&quot;, Inter, Arial, sans-serif" font-size="11.05" fill="#667085" font-style="italic">access token</text>
+  <path d="M 114.00,364.00 C 200.64,364.00 243.96,364.00 330.60,364.00" fill="none" stroke="#516074" stroke-width="1.50" stroke-linecap="round"   marker-end="url(#arrowhead)" />
+  <text x="222.30" y="360.00" text-anchor="middle" font-family="&quot;Segoe UI&quot;, Inter, Arial, sans-serif" font-size="11.05" fill="#667085" font-style="italic">POST learnmcp with token</text>
+  <path d="M 330.60,404.00 L 362.60,404.00 A 8.00,8.00 0 0 1 370.60,412.00 L 370.60,436.00 A 8.00,8.00 0 0 1 362.60,444.00 L 330.60,444.00" fill="none" stroke="#516074" stroke-width="1.50" stroke-linecap="round"   marker-end="url(#arrowhead)" />
+  <text x="376.60" y="428.00" text-anchor="middle" font-family="&quot;Segoe UI&quot;, Inter, Arial, sans-serif" font-size="11.05" fill="#667085" font-style="italic">validate token and attribute user</text>
+  <path d="M 330.60,484.00 L 362.60,484.00 A 8.00,8.00 0 0 1 370.60,492.00 L 370.60,516.00 A 8.00,8.00 0 0 1 362.60,524.00 L 330.60,524.00" fill="none" stroke="#516074" stroke-width="1.50" stroke-linecap="round"   marker-end="url(#arrowhead)" />
+  <text x="376.60" y="508.00" text-anchor="middle" font-family="&quot;Segoe UI&quot;, Inter, Arial, sans-serif" font-size="11.05" fill="#667085" font-style="italic">rate limit then strip token</text>
+  <path d="M 330.60,564.00 C 505.44,564.00 592.86,564.00 767.70,564.00" fill="none" stroke="#516074" stroke-width="1.50" stroke-linecap="round"   marker-end="url(#arrowhead)" />
+  <text x="549.15" y="560.00" text-anchor="middle" font-family="&quot;Segoe UI&quot;, Inter, Arial, sans-serif" font-size="11.05" fill="#667085" font-style="italic">forward without credential</text>
+  <path d="M 767.70,604.00 C 506.22,604.00 375.48,604.00 114.00,604.00" fill="none" stroke="#516074" stroke-width="1.50" stroke-linecap="round" stroke-dasharray="6,3"   marker-end="url(#arrowhead)" />
+  <text x="440.85" y="600.00" text-anchor="middle" font-family="&quot;Segoe UI&quot;, Inter, Arial, sans-serif" font-size="11.05" fill="#667085" font-style="italic">tool result</text>
+  <g transform="translate(24.00,64.00)">
+    <defs>
+      <linearGradient id="node-0-fill-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#EBF3FF"/>
+        <stop offset="58%" stop-color="#EAF2FF"/>
+        <stop offset="100%" stop-color="#DBE3EF"/>
+      </linearGradient>
+      <linearGradient id="node-0-stroke-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#B3B9C2"/>
+        <stop offset="100%" stop-color="#AAB2C2"/>
+      </linearGradient>
+    </defs>
+    <rect width="180.00" height="40.00" rx="0" ry="0" fill="url(#node-0-fill-gradient)" stroke="url(#node-0-stroke-gradient)" stroke-width="1.50"/>
+    <text x="90.00" y="24.55" text-anchor="middle" font-family="&quot;Segoe UI&quot;, Inter, Arial, sans-serif" font-size="13.00" fill="#0F172A">Developer in VS Code</text>
+  </g>
+  <g transform="translate(264.00,64.00)">
+    <defs>
+      <linearGradient id="node-1-fill-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#EAF7F1"/>
+        <stop offset="58%" stop-color="#E8F7F0"/>
+        <stop offset="100%" stop-color="#DAE8E1"/>
+      </linearGradient>
+      <linearGradient id="node-1-stroke-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#B2BDB8"/>
+        <stop offset="100%" stop-color="#A9B6B8"/>
+      </linearGradient>
+    </defs>
+    <rect width="133.20" height="40.00" rx="0" ry="0" fill="url(#node-1-fill-gradient)" stroke="url(#node-1-stroke-gradient)" stroke-width="1.50"/>
+    <text x="66.60" y="24.55" text-anchor="middle" font-family="&quot;Segoe UI&quot;, Inter, Arial, sans-serif" font-size="13.00" fill="#0F172A">API Management</text>
+  </g>
+  <g transform="translate(457.20,64.00)">
+    <defs>
+      <linearGradient id="node-2-fill-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FFF2E9"/>
+        <stop offset="58%" stop-color="#FFF1E7"/>
+        <stop offset="100%" stop-color="#EFE2D9"/>
+      </linearGradient>
+      <linearGradient id="node-2-stroke-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#C2B9B1"/>
+        <stop offset="100%" stop-color="#B9B2B1"/>
+      </linearGradient>
+    </defs>
+    <rect width="164.40" height="40.00" rx="0" ry="0" fill="url(#node-2-fill-gradient)" stroke="url(#node-2-stroke-gradient)" stroke-width="1.50"/>
+    <text x="82.20" y="24.55" text-anchor="middle" font-family="&quot;Segoe UI&quot;, Inter, Arial, sans-serif" font-size="13.00" fill="#0F172A">Microsoft Entra ID</text>
+  </g>
+  <g transform="translate(681.60,64.00)">
+    <defs>
+      <linearGradient id="node-3-fill-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#F5EBFE"/>
+        <stop offset="58%" stop-color="#F5EAFE"/>
+        <stop offset="100%" stop-color="#E6DBEE"/>
+      </linearGradient>
+      <linearGradient id="node-3-stroke-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#BCB3C2"/>
+        <stop offset="100%" stop-color="#B2ADC2"/>
+      </linearGradient>
+    </defs>
+    <rect width="172.20" height="40.00" rx="0" ry="0" fill="url(#node-3-fill-gradient)" stroke="url(#node-3-stroke-gradient)" stroke-width="1.50"/>
+    <text x="86.10" y="24.55" text-anchor="middle" font-family="&quot;Segoe UI&quot;, Inter, Arial, sans-serif" font-size="13.00" fill="#0F172A">Microsoft Learn MCP</text>
+  </g>
+</svg>

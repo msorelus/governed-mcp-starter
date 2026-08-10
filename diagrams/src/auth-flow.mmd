@@ -1,0 +1,21 @@
+---
+theme: default
+title: Discovery and sign-in - how a developer connects
+subtitle: No secret is ever handled by the developer
+---
+sequenceDiagram
+  participant D as Developer in VS Code
+  participant G as API Management
+  participant E as Microsoft Entra ID
+  participant L as Microsoft Learn MCP
+  D->>G: POST learnmcp with no token
+  G-->>D: 401 with resource metadata pointer
+  D->>G: GET well known metadata
+  G-->>D: authorization server and scope
+  D->>E: browser sign in with public client id
+  E-->>D: access token
+  D->>G: POST learnmcp with token
+  G->>G: validate token and attribute user
+  G->>G: rate limit then strip token
+  G->>L: forward without credential
+  L-->>D: tool result
