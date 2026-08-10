@@ -102,8 +102,10 @@ azd auth login
 azd up
 ```
 
-Choose a region when prompted. Provisioning takes roughly 10–20 minutes on the
-default `Basicv2` tier, most of it API Management.
+Choose a region when prompted. Provisioning is dominated by API Management and
+typically takes 5–20 minutes on the default `Basicv2` tier — a clean run from a
+fresh clone was measured at 4 minutes 46 seconds in East US 2, but treat the
+upper end as normal. Teardown takes about 10 minutes.
 
 Optionally set your organisation's details first, otherwise they default to the
 signed-in user:
@@ -298,8 +300,35 @@ These cost real time to find. They are recorded so they cost you none.
 
 Rate limiting is **approximate**. API Management's counters are distributed, and
 throttling is routinely observed somewhat past the nominal limit. That is
-documented product behaviour. If a hard ceiling is ever required, the correct
-policy is `quota-by-key`, not `rate-limit-by-key`.
+documented product behaviour — a burst of 135 calls against the default limit of
+120 was measured returning 126 × `200` and 9 × `429`. If a hard ceiling is ever
+required, the correct policy is `quota-by-key`, not `rate-limit-by-key`.
+
+### If `microsoft_docs_search` returns no results
+
+It will look like the gateway broke something. It has not. Microsoft Learn is an
+external service this repository does not control, and its search has been
+observed returning `{"results":[]}` for every query while document fetching
+continues to work normally.
+
+Prove where the fault lies by asking the upstream directly, with the gateway
+entirely out of the path:
+
+```bash
+curl -s -X POST https://learn.microsoft.com/api/mcp \
+  -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call",
+       "params":{"name":"microsoft_docs_search",
+                 "arguments":{"question":"What is Azure API Center?"}}}'
+```
+
+If that is also empty, the gateway is behaving correctly and the upstream is at
+fault. This is a property of governing a server you do not own, and it is worth
+demonstrating deliberately: the gateway is a transparent reverse proxy, so it
+faithfully returns upstream failures rather than masking them. A useful
+cross-check is `microsoft_docs_fetch`, which was measured returning byte-identical
+responses through the gateway and directly.
 
 ## Cost
 
