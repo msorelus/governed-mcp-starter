@@ -13,8 +13,10 @@ documentation links, and the governed endpoint developers actually need.
 
 Everything described here is deployed by
 [`infra/modules/api-center.bicep`](../infra/modules/api-center.bicep) as part of
-`azd up`. Nothing in this document is a manual step **except** the single portal
-button in [Enabling the developer portal](#enabling-the-developer-portal).
+`azd up`. There are **no required manual steps**. One *optional* extra — the
+human-browsable portal in [Enabling the developer
+portal](#enabling-the-developer-portal) — needs a portal click, but no part of
+the working demo depends on it.
 
 ## What gets registered
 
@@ -106,7 +108,11 @@ it is approved for use. `hooks/postprovision.sh` removes it.
 
 ## Enabling the developer portal
 
-**This is the one manual step in the entire deployment.**
+**This is optional, and it is the only click-through in the entire deployment.**
+
+Skip it unless you want the web UI. Clients discover servers through the APIM
+gallery feed, which is fully automated — see [Two routes to
+discovery](#two-routes-to-discovery-and-which-one-to-use-today).
 
 The catalog *data* is fully automated. The portal that renders it for humans is
 not:
@@ -115,7 +121,8 @@ not:
 > **Access control** → **Enable Microsoft Entra ID** → **Save + publish**
 
 That button auto-creates its own app registration and wires it up; Azure manages
-its lifecycle. Until it is pressed, the portal hostname returns **404**.
+its lifecycle. Until it is pressed, the portal hostname returns **404** — that is
+the expected state of a fresh deployment, not a failure.
 
 This was verified rather than assumed. No `portalConfiguration` property exists
 on the service resource across api-versions `2024-03-01`, `2024-03-15-preview`
@@ -169,8 +176,9 @@ Until then, keeping both costs one entry in one XML file per server.
 
 ## Next steps
 
-1. Press the portal button described above and confirm the portal loads.
-2. Register a second MCP server and confirm it appears in both the catalog and
+1. Register a second MCP server and confirm it appears in both the catalog and
    the gallery feed.
-3. Decide who owns approval into the catalog, and whether that gate should be a
+2. Decide who owns approval into the catalog, and whether that gate should be a
    pull request against this repository.
+3. Optionally press the portal button described above, if your platform team
+   wants a browsable UI on top of the catalog.

@@ -196,20 +196,23 @@ log "gallery feed    ${GALLERY_URL}/v0.1/servers"
 [ -n "$CLIENT_APP_ID" ]               && log "client app id   $CLIENT_APP_ID"
 
 if [ -n "$API_CENTER_NAME" ]; then
-  head_ "One manual step remains"
+  head_ "Optional: the human-browsable catalog portal"
   cat <<EOF
 
-  The API Center catalog is fully deployed, but its browsable developer portal
-  needs Entra sign-in switched on once, in the Azure portal:
+  Nothing below is required. The deployment is complete and the discovery path
+  clients actually use — the gallery feed above — is fully automated.
+
+  API Center also ships a web portal for humans to browse the catalog. Only that
+  rendering surface needs Entra sign-in switched on once, by hand:
 
     API Center "$API_CENTER_NAME" → Consumption → Portal settings →
     Access control → Enable Microsoft Entra ID → Save + publish
 
   That button auto-creates and wires up its own app registration. Until it is
-  pressed the portal hostname returns 404. There is no ARM or CLI equivalent —
-  no portalConfiguration property exists on the service resource across any
-  published api-version. The catalog data itself is fully automated; only this
-  rendering surface is not.
+  pressed the portal hostname returns 404, which is expected, not a failure.
+  There is no ARM or CLI equivalent — no portalConfiguration property exists on
+  the service resource across any published api-version, so this cannot be
+  automated in Bicep today. See docs/api-center.md.
 
 EOF
 fi

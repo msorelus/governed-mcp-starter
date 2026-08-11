@@ -404,8 +404,9 @@ az ad app delete --id "$(azd env get-values | sed -n 's/^MCP_CLIENT_APP_ID="\(.*
    four smoke-test checks pass.
 2. **Point a client at the gallery** rather than a hand-pasted URL, and confirm
    the approved server appears.
-3. **Enable the API Center portal** — one button in the Azure portal, described
-   in [`docs/api-center.md`](docs/api-center.md).
+3. **Optionally enable the API Center portal** — one button in the Azure portal,
+   described in [`docs/api-center.md`](docs/api-center.md). Nothing in the demo
+   depends on it; it only adds a web UI for humans to browse the catalog.
 4. **Onboard a second MCP server**, ideally one of your own, to measure what
    steady-state onboarding actually costs your platform team.
 5. **Review the production gaps above** with your security and platform teams
