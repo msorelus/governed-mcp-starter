@@ -300,16 +300,36 @@ These cost real time to find. They are recorded so they cost you none.
 
 Rate limiting is **approximate**. API Management's counters are distributed, and
 throttling is routinely observed somewhat past the nominal limit. That is
-documented product behaviour — a burst of 135 calls against the default limit of
-120 was measured returning 126 × `200` and 9 × `429`. If a hard ceiling is ever
-required, the correct policy is `quota-by-key`, not `rate-limit-by-key`.
+documented product behaviour — 150 calls at concurrency 6, against the default
+limit of 120, was measured returning 140 × `200` and 10 × `429`. If a hard
+ceiling is ever required, the correct policy is `quota-by-key`, not
+`rate-limit-by-key`.
 
-### If `microsoft_docs_search` returns no results
+**Keep the concurrency low when you test this.** Microsoft Learn is a shared
+public service with its own throttling, and it will break before the gateway
+does. The same 150 calls fired at concurrency 25 produced upstream `500`s and
+upstream `429`s instead — none of which came from this policy. Bursting
+`learn.microsoft.com` directly, with the gateway removed from the path entirely,
+reproduces the identical failures, which is how that was confirmed.
 
-It will look like the gateway broke something. It has not. Microsoft Learn is an
-external service this repository does not control, and its search has been
-observed returning `{"results":[]}` for every query while document fetching
-continues to work normally.
+Tell the two apart by the response body:
+
+| Body | Origin | Meaning |
+|---|---|---|
+| `Rate limit is exceeded. Try again in N seconds.` | This gateway | `rate-limit-by-key` did its job |
+| HTML containing `Your IP: <address>` | Upstream | Learn throttled the gateway's outbound IP |
+| `500` under load | Upstream | Learn shedding concurrent connections |
+
+Only the first is your policy. The other two are a property of governing a
+server you do not own, and they resolve on their own within a minute or two.
+
+### If a tool returns no results
+
+It will look like the gateway broke something. It probably has not. Microsoft
+Learn is an external service this repository does not control, and
+`microsoft_docs_search` has been observed returning `{"results":[]}` for every
+query for a period, while document fetching continued to work normally. It later
+recovered with no change on the gateway side.
 
 Prove where the fault lies by asking the upstream directly, with the gateway
 entirely out of the path:
@@ -326,9 +346,10 @@ curl -s -X POST https://learn.microsoft.com/api/mcp \
 If that is also empty, the gateway is behaving correctly and the upstream is at
 fault. This is a property of governing a server you do not own, and it is worth
 demonstrating deliberately: the gateway is a transparent reverse proxy, so it
-faithfully returns upstream failures rather than masking them. A useful
-cross-check is `microsoft_docs_fetch`, which was measured returning byte-identical
-responses through the gateway and directly.
+faithfully returns upstream failures rather than masking them. The same
+comparison run while Learn was healthy returned **byte-identical** payloads
+through the gateway and directly — 22,250 characters either way — which is the
+result you should expect normally.
 
 ## Cost
 
